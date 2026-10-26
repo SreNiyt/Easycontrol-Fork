@@ -2,74 +2,65 @@ package com.daitj.easycontrolfork.app.buffer;
 
 import java.io.IOException;
 
-//本缓冲区为环形缓冲区，请自行设置最佳大小，数据写入会覆盖旧数据，若未读取就写入会造成未知后果
 public class Buffer {
   private final int capacity;
   private final byte[] buffer;
+  private final Object lock = new Object();
   private int head = 0;
   private int tail = 0;
-
-  private final Object writeLock = new Object();
-  private final Object readLock = new Object();
+  private int count = 0;
 
   public Buffer(int capacity) {
+    if (capacity <= 0) throw new IllegalArgumentException("capacity must be positive");
     this.capacity = capacity;
     this.buffer = new byte[capacity];
   }
 
   public void write(byte[] data) {
-    synchronized (writeLock) {
-      int remainingBytes = capacity - tail;
-      if (data.length < remainingBytes) {
-        // 无需环回
-        System.arraycopy(data, 0, buffer, tail, data.length);
-        tail += data.length;
+    if (data == null || data.length == 0) return;
+    synchronized (lock) {
+      int offset = 0;
+      int length = data.length;
+      if (length >= capacity) {
+        offset = length - capacity;
+        length = capacity;
+        head = 0;
+        tail = 0;
+        count = 0;
       } else {
-        // 需环回
-        System.arraycopy(data, 0, buffer, tail, remainingBytes);
-        tail = data.length - remainingBytes;
-        System.arraycopy(data, remainingBytes, buffer, 0, tail);
+        int overflow = count + length - capacity;
+        if (overflow > 0) {
+          head = (head + overflow) % capacity;
+          count -= overflow;
+        }
       }
-      synchronized (buffer) {
-        buffer.notify();
-      }
+      int first = Math.min(length, capacity - tail);
+      System.arraycopy(data, offset, buffer, tail, first);
+      System.arraycopy(data, offset + first, buffer, 0, length - first);
+      tail = (tail + length) % capacity;
+      count += length;
+      lock.notifyAll();
     }
   }
 
   public byte[] read(int size) throws InterruptedException, IOException {
-    require(size);
+    if (size < 0 || size > capacity) throw new IOException("invalid read size");
     byte[] data = new byte[size];
-    synchronized (readLock) {
-      int remainingBytes = capacity - head;
-      if (size < remainingBytes) {
-        // 无需环回
-        System.arraycopy(buffer, head, data, 0, size);
-        head += size;
-      } else {
-        // 需环回
-        System.arraycopy(buffer, head, data, 0, remainingBytes);
-        head = size - remainingBytes;
-        System.arraycopy(buffer, 0, data, remainingBytes, head);
-      }
+    synchronized (lock) {
+      while (count < size) lock.wait();
+      int first = Math.min(size, capacity - head);
+      System.arraycopy(buffer, head, data, 0, first);
+      System.arraycopy(buffer, 0, data, first, size - first);
+      head = (head + size) % capacity;
+      count -= size;
     }
     return data;
   }
 
-  private void require(long byteCount) throws InterruptedException {
-    while (true) {
-      if (getSize() >= byteCount) {
-        break;
-      } else {
-        synchronized (buffer) {
-          buffer.wait();
-        }
-      }
+  public int getSize() {
+    synchronized (lock) {
+      return count;
     }
   }
-
-  public int getSize() {
-    if (tail >= head) return tail - head;
-    else return capacity - head + tail;
-  }
-
 }
+

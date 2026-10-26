@@ -2,18 +2,17 @@ package com.daitj.easycontrolfork.app.buffer;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 public class BufferStream {
-  private boolean isClosed = false;
-  private boolean canWrite;
+  private final AtomicBoolean closed = new AtomicBoolean(false);
+  private volatile boolean canWrite;
   private final boolean canMultipleSend;
 
   private final BufferNew source = new BufferNew();
   private final BufferNew sink = new BufferNew();
   private final UnderlySocketFunction underlySocketFunction;
 
-  // canWrite的设立，是为了兼容某些底层连接不能随时发送，例如adb协议规定需等待对方回复确认后才可以开始下一次发送，因此使用canWrite限制发送
-  // canMultipleSend的设立，是为了兼容某些上层应用需逐次发送的场景，即上层的一次写入对应底层的一次写入，不会将上层多次写入合并在一起写入底层连接
   public BufferStream(boolean canWrite, boolean canMultipleSend, UnderlySocketFunction underlySocketFunction) throws Exception {
     this.canWrite = canWrite;
     this.canMultipleSend = canMultipleSend;
@@ -54,7 +53,7 @@ public class BufferStream {
   }
 
   public ByteBuffer readByteArray(int size) throws InterruptedException, IOException {
-    if (isClosed) throw new IOException("connection is closed");
+    ensureOpen();
     return source.read(size);
   }
 
@@ -63,19 +62,15 @@ public class BufferStream {
   }
 
   public void write(ByteBuffer byteBuffer) throws Exception {
-    if (isClosed) throw new IOException("connection is closed");
+    ensureOpen();
     sink.write(byteBuffer);
     pollSink();
   }
 
   public void setCanWrite(boolean canWrite) throws Exception {
-    if (isClosed) return;
+    if (closed.get()) return;
     this.canWrite = canWrite;
     if (canWrite) pollSink();
-  }
-
-  private synchronized void pollSink() throws Exception {
-    if (canWrite && !sink.isEmpty()) underlySocketFunction.write(this, canMultipleSend ? sink.read(sink.getSize()) : sink.readNext());
   }
 
   public boolean isEmpty() {
@@ -87,7 +82,7 @@ public class BufferStream {
   }
 
   public boolean isClosed() {
-    return isClosed;
+    return closed.get();
   }
 
   public void flush() throws Exception {
@@ -95,14 +90,23 @@ public class BufferStream {
   }
 
   public void close() {
-    if (isClosed) return;
-    isClosed = true;
+    if (!closed.compareAndSet(false, true)) return;
     source.close();
     sink.close();
     try {
       underlySocketFunction.close(this);
     } catch (Exception ignored) {
     }
+  }
+
+  private void ensureOpen() throws IOException {
+    if (closed.get()) throw new IOException("connection is closed");
+  }
+
+  private synchronized void pollSink() throws Exception {
+    if (closed.get() || !canWrite || sink.isEmpty()) return;
+    ByteBuffer data = canMultipleSend ? sink.read(sink.getSize()) : sink.readNext();
+    underlySocketFunction.write(this, data);
   }
 
   public interface UnderlySocketFunction {
@@ -115,3 +119,4 @@ public class BufferStream {
     void close(BufferStream bufferStream) throws Exception;
   }
 }
+
