@@ -16,18 +16,24 @@ import com.daitj.easycontrolfork.server.Server;
 import com.daitj.easycontrolfork.server.entity.Options;
 
 public final class AudioEncode {
-  private static MediaCodec encedec;
-  private static AudioRecord audioCapture;
-  private static boolean useOpus;
+private static MediaCodec encedec;
+private static AudioRecord audioCapture;
+private static boolean useOpus;
+private static ByteBuffer rawBuffer;
+public static boolean useRaw;
 
-  public static boolean init() throws IOException {
-    useOpus = Options.supportOpus && EncodecTools.isSupportOpus();
+public static boolean init() throws IOException {
+    useRaw = Options.audioRaw;
+    useOpus = !useRaw && Options.supportOpus && EncodecTools.isSupportOpus();
     byte[] bytes = new byte[]{0};
     try {
-      // 从安卓12开始支持音频
       if (!Options.isAudio || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) throw new Exception("版本低");
-      setAudioEncodec();
-      encedec.start();
+      if (useRaw) {
+        rawBuffer = ByteBuffer.allocateDirect(AudioCapture.AUDIO_PACKET_SIZE);
+      } else {
+        setAudioEncodec();
+        encedec.start();
+      }
       audioCapture = AudioCapture.init();
     } catch (Exception ignored) {
       Server.writeMain(ByteBuffer.wrap(bytes));
@@ -35,7 +41,7 @@ public final class AudioEncode {
     }
     bytes[0] = 1;
     Server.writeMain(ByteBuffer.wrap(bytes));
-    bytes[0] = (byte) (useOpus ? 1 : 0);
+    bytes[0] = (byte) (useRaw ? 2 : useOpus ? 1 : 0);
     Server.writeMain(ByteBuffer.wrap(bytes));
     return true;
   }
@@ -64,6 +70,16 @@ public final class AudioEncode {
   }
   private static final MediaCodec.BufferInfo bufferInfo = new MediaCodec.BufferInfo();
 
+  public static void encodeRaw() throws IOException {
+    int size = AudioCapture.AUDIO_PACKET_SIZE;
+    rawBuffer.clear();
+    int read = audioCapture.read(rawBuffer, size);
+    if (read <= 0) return;
+    rawBuffer.position(0);
+    rawBuffer.limit(read);
+    ControlPacket.sendAudioEvent(rawBuffer);
+  }
+
   public static void encodeOut() throws IOException {
     try {
       // 找到已完成的输出缓冲区
@@ -91,12 +107,12 @@ public final class AudioEncode {
 
   public static void release() {
     try {
-      encedec.stop();
-      encedec.release();
+      if (encedec != null) { encedec.stop(); encedec.release(); }
+    } catch (Exception ignored) {}
+    try {
       audioCapture.stop();
       audioCapture.release();
-    } catch (Exception ignored) {
-    }
+    } catch (Exception ignored) {}
   }
 }
 

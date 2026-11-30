@@ -49,15 +49,24 @@ public class ClientPlayer {
   private void mainStreamIn() {
     AudioDecode audioDecode = null;
     boolean useOpus = true;
+    boolean raw = false;
     try {
-      if (clientStream.readByteFromMain() == 1) useOpus = clientStream.readByteFromMain() == 1;
+      if (clientStream.readByteFromMain() == 1) {
+        int codec = clientStream.readByteFromMain();
+        raw = codec == 2;
+        useOpus = codec == 1;
+      }
       // 循环处理报文
       while (!Thread.interrupted()) {
         switch (clientStream.readByteFromMain()) {
           case AUDIO_EVENT:
             ByteBuffer audioFrame = clientStream.readFrameFromMain();
-            if (audioDecode != null) audioDecode.decodeIn(audioFrame);
-            else audioDecode = new AudioDecode(useOpus, audioFrame, audioHandler);
+            if (audioDecode != null) {
+              audioDecode.decodeIn(audioFrame);
+            } else {
+              audioDecode = new AudioDecode(useOpus, raw, raw ? null : audioFrame, audioHandler);
+              if (raw) audioDecode.decodeIn(audioFrame);
+            }
             break;
           case CLIPBOARD_EVENT:
             clientController.handleAction("setClipBoard", clientStream.readByteArrayFromMain(clientStream.readIntFromMain()), 0);

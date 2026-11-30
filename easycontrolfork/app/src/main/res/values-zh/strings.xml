@@ -79,6 +79,8 @@
   <string name="device_option">参数</string>
   <string name="device_is_audio">音频</string>
   <string name="device_is_audio_detail">被控端需要安卓12之上</string>
+  <string name="device_audio_raw">原始音频</string>
+  <string name="device_audio_raw_detail">.</string>
   <string name="device_max_size">最大大小</string>
   <string name="device_max_size_detail">设置画面的最大大小</string>
   <string name="device_max_fps">最大帧率</string>

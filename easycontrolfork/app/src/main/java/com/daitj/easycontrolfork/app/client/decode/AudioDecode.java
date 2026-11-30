@@ -26,6 +26,7 @@ public class AudioDecode {
     private MediaCodec decodec;
     private AudioTrack audioTrack;
     private volatile boolean released = false;
+    private final boolean raw;
 
     private long framesWritten = 0;
     private final int[] inputQueue = new int[64];
@@ -76,9 +77,10 @@ public class AudioDecode {
         public void onOutputFormatChanged(@NonNull MediaCodec codec, @NonNull MediaFormat format) {}
     };
 
-    public AudioDecode(boolean useOpus, ByteBuffer csd0, Handler playHandler) throws IOException {
-        setAudioTrack();
-        setAudioDecodec(useOpus, csd0, playHandler);
+    public AudioDecode(boolean useOpus, boolean raw, ByteBuffer csd0, Handler playHandler) throws IOException {
+      this.raw = raw;
+      setAudioTrack();
+      if (!raw) setAudioDecodec(useOpus, csd0, playHandler);
     }
 
     public void release() {
@@ -103,6 +105,10 @@ public class AudioDecode {
     }
 
     public void decodeIn(ByteBuffer data) throws InterruptedException {
+       if (raw) {
+         writeRaw(data);
+         return;
+       }
         int inIndex;
         synchronized (inputQueue) {
             long deadline = System.nanoTime() + INPUT_WAIT_MS * 1_000_000L;
@@ -129,6 +135,21 @@ public class AudioDecode {
             decodec.queueInputBuffer(inIndex, 0, size, System.nanoTime() / 1000, 0);
         } catch (IllegalStateException ignored) {
         }
+    }
+
+    private void writeRaw(ByteBuffer data) {
+      if (released) return;
+      try {
+        long played = audioTrack.getPlaybackHeadPosition() & 0xFFFFFFFFL;
+        long queued = framesWritten - played;
+        if (queued > MAX_QUEUED_FRAMES) {
+          data.position(data.limit());
+          return;
+        }
+        int written = audioTrack.write(data, data.remaining(), AudioTrack.WRITE_NON_BLOCKING);
+        if (written > 0) framesWritten += written / BYTES_PER_FRAME;
+      } catch (IllegalStateException ignored) {
+      }
     }
 
     private void setAudioDecodec(boolean useOpus, ByteBuffer csd0, Handler playHandler) throws IOException {

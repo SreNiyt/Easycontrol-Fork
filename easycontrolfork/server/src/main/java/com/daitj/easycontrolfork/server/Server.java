@@ -152,10 +152,19 @@ public final class Server {
   }
 
   private static void executeAudioIn() {
+    if (AudioEncode.useRaw) {
+      try {
+        while (!Thread.interrupted()) AudioEncode.encodeRaw();
+      } catch (Exception e) {
+        errorClose(e);
+      }
+      return;
+    }
     while (!Thread.interrupted()) AudioEncode.encodeIn();
   }
 
   private static void executeAudioOut() {
+    if (AudioEncode.useRaw) return;
     try {
       while (!Thread.interrupted()) AudioEncode.encodeOut();
     } catch (Exception e) {

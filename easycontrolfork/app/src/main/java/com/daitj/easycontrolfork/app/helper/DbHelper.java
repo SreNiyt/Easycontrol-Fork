@@ -14,7 +14,7 @@ import com.daitj.easycontrolfork.app.entity.Device;
 public class DbHelper extends SQLiteOpenHelper {
 
   private static final String dataBaseName = "app.db";
-  private static final int version = 23;
+  private static final int version = 24;
   private final String tableName = "DevicesDb";
 
   public DbHelper(Context context) {
@@ -33,6 +33,7 @@ public class DbHelper extends SQLiteOpenHelper {
     stringBuilder.append("adbPort integer,");
     stringBuilder.append("serverPort integer,");
     stringBuilder.append("listenClip integer,");
+    stringBuilder.append("audioRaw integer,");
     stringBuilder.append("isAudio integer,");
     stringBuilder.append("maxSize integer,");
     stringBuilder.append("maxFps integer,");
@@ -130,6 +131,7 @@ public class DbHelper extends SQLiteOpenHelper {
     values.put("adbPort", device.adbPort);
     values.put("serverPort", device.serverPort);
     values.put("listenClip", device.listenClip ? 1 : 0);
+    values.put("audioRaw", device.audioRaw ? 1 : 0);
     values.put("isAudio", device.isAudio ? 1 : 0);
     values.put("maxSize", device.maxSize);
     values.put("maxFps", device.maxFps);
@@ -188,6 +190,10 @@ public class DbHelper extends SQLiteOpenHelper {
         }
         case "listenClip": {
           device.listenClip = cursor.getInt(i) == 1;
+          break;
+        }
+        case "audioRaw": {
+          device.audioRaw = cursor.getInt(i) == 1;
           break;
         }
         case "isAudio": {

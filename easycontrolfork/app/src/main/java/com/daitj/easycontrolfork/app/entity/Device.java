@@ -13,6 +13,7 @@ public class Device {
   public int adbPort = 5555;
   public int serverPort = 25166;
   public boolean listenClip=true;
+  public boolean audioRaw = false;
   public boolean isAudio = false;
   public int maxSize = 1600;
   public int maxFps = 60;
@@ -68,6 +69,7 @@ public class Device {
     newDevice.adbPort = adbPort;
     newDevice.serverPort = serverPort;
     newDevice.listenClip = listenClip;
+    newDevice.audioRaw = audioRaw;
     newDevice.isAudio = isAudio;
     newDevice.maxSize = maxSize;
     newDevice.maxFps = maxFps;

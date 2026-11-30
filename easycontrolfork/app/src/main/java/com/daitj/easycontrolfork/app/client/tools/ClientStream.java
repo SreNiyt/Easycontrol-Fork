@@ -79,6 +79,7 @@ public class ClientStream {
     shell.write(ByteBuffer.wrap(("app_process -Djava.class.path=" + serverName + " / com.daitj.easycontrolfork.server.Server"
       + " serverPort=" + device.serverPort
       + " listenClip=" + (device.listenClip ? 1 : 0)
+      + " audioRaw=" + (device.audioRaw ? 1 : 0)
       + " isAudio=" + (device.isAudio ? 1 : 0)
       + " maxSize=" + device.maxSize
       + " maxFps=" + device.maxFps

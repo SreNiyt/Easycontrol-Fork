@@ -6,6 +6,7 @@ package com.daitj.easycontrolfork.server.entity;
 public final class Options {
   public static int serverPort=25166;
   public static boolean listenerClip=true;
+  public static boolean audioRaw = false;
   public static boolean isAudio = true;
   public static int maxSize = 1600;
   public static int maxVideoBit = 4000000;
@@ -27,6 +28,9 @@ public final class Options {
           break;
         case "listenerClip":
           listenerClip = Integer.parseInt(value) == 1;
+          break;
+        case "audioRaw":
+          audioRaw = Integer.parseInt(value) == 1;
           break;
         case "isAudio":
           isAudio = Integer.parseInt(value) == 1;
