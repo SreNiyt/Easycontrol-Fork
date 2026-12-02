@@ -202,13 +202,12 @@ public class ClientController implements TextureView.SurfaceTextureListener {
       changeToFull();
     } else {
       if (smallView == null) smallView = new SmallView(device.uuid);
-
       AppData.uiHandler.post(() -> {
-          if (miniView != null) miniView.hide();
-          if (fullView != null) fullView.hide();
-          smallView.show();
+        if (miniView != null) miniView.hide();
+        if (fullView != null) fullView.hide();
+        smallView.show();
+        updateSite(null);
       });
-      updateSite(null);
     }
   }
 

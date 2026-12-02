@@ -80,7 +80,7 @@
   <string name="device_is_audio">Audio</string>
   <string name="device_is_audio_detail">Works with Android 12+ </string>
   <string name="device_audio_raw">Raw audio</string>
-  <string name="device_audio_raw_detail">Send uncompressed PCM (best if you have stable LAN or use USB</string>
+  <string name="device_audio_raw_detail">Send uncompressed PCM (best if you have stable LAN or use USB)</string>
   <string name="device_max_size">Resolution</string>
   <string name="device_max_size_detail">Set max resolution</string>
   <string name="device_max_fps">FPS</string>
