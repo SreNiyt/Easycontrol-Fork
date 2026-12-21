@@ -81,6 +81,14 @@ public class FullActivity extends Activity implements SensorEventListener {
   }
 
   @Override
+  public void onWindowFocusChanged(boolean hasFocus) {
+    super.onWindowFocusChanged(hasFocus);
+    if (hasFocus) {
+      ViewTools.setFullScreen(this);
+    }
+  }
+
+  @Override
   public void onBackPressed() {
   }
 
